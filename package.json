@@ -1,0 +1,19 @@
+{
+  "name": "ao-ca-live",
+  "version": "1.0.0",
+  "description": "Game cau ca tuong tac TikTok LIVE",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^5.3.0",
+    "msedge-tts": "^2.1.1",
+    "socket.io": "^4.8.4",
+    "tiktok-live-connector": "^2.5.0"
+  }
+}

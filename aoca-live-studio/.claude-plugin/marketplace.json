@@ -1,0 +1,12 @@
+{
+  "name": "aoca-live-local",
+  "owner": { "name": "Ao Ca Live" },
+  "plugins": [
+    {
+      "name": "aoca-live-studio",
+      "source": "./",
+      "description": "Game câu cá tương tác TikTok LIVE: tạo, chạy, tùy chỉnh, sửa lỗi.",
+      "version": "1.0.0"
+    }
+  ]
+}

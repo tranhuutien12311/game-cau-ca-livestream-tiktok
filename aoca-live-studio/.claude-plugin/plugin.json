@@ -1,0 +1,7 @@
+{
+  "name": "aoca-live-studio",
+  "version": "1.0.0",
+  "description": "Game câu cá tương tác TikTok LIVE (Ao Cá Live): tạo dự án mới từ mẫu, chạy, đưa vào TikTok LIVE Studio, tùy chỉnh và sửa lỗi.",
+  "author": { "name": "Ao Ca Live" },
+  "keywords": ["tiktok", "live", "game", "cau-ca", "livestream"]
+}

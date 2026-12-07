@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Quản lý Ao Cá</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="stylesheet" href="/admin.css">
+<style>
+.charlist{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.charlist figure{margin:0;width:58px;text-align:center;font-size:12px;background:rgba(127,127,127,.12);border-radius:8px;padding:3px}
+.charlist img{width:52px;height:52px;object-fit:contain;display:block;background:#00ff00;border-radius:6px}
+</style>
+</head>
+<body>
+  <header>
+    <h1>🎣 Quản lý Ao Cá</h1>
+    <div id="ttStatus" class="pill">Chưa kết nối</div>
+    <div class="counts" id="counts"></div>
+    <a class="btn ghost" href="/" target="_blank">Mở màn hình game ↗</a>
+  </header>
+
+  <main>
+    <!-- Cột trái -->
+    <section class="col">
+      <div class="card">
+        <h2>Kết nối TikTok LIVE</h2>
+        <label>Username TikTok (không cần @)
+          <input id="ttUser" placeholder="vd: tenkenhcuaban">
+        </label>
+        <label>Euler Stream API key (không bắt buộc)
+          <input id="ttKey" type="password" placeholder="Để trống nếu chưa có">
+        </label>
+        <div class="row">
+          <button id="btnConnect" class="btn primary">Kết nối</button>
+          <button id="btnDisconnect" class="btn">Ngắt</button>
+        </div>
+        <p class="muted" id="ttDetail"></p>
+        <p class="muted" id="ttStats"></p>
+      </div>
+
+      <div class="card">
+        <h2>📺 Đưa game vào LIVE Studio (nét 1080×1920)</h2>
+        <div class="row">
+          <input id="studioLink" readonly>
+          <button id="btnCopyLink" class="btn primary">Sao chép</button>
+        </div>
+        <ol class="muted" style="padding-left:18px;margin:8px 0 0">
+          <li>LIVE Studio → <b>Thêm nguồn</b> → <b>Liên kết</b> → dán link trên.</li>
+          <li><b>Độ phân giải tùy chỉnh</b>: rộng <b>1080</b>, cao <b>1920</b>.</li>
+          <li>Tích <b>Bật âm thanh</b> (để có nhạc + giọng đọc).</li>
+          <li>Kéo nguồn cho khít khung dọc. Xóa nguồn quay cửa sổ cũ nếu còn.</li>
+        </ol>
+        <p class="muted" id="audioWhere"></p>
+      </div>
+
+      <div class="card">
+        <h2>🤖 Bot mồi</h2>
+        <label>Số bot muốn thả: <b id="botVal">0</b>
+          <input id="botCount" type="range" min="0" max="40">
+        </label>
+        <label>Số chỗ câu trên màn hình: <b id="slotVal">0</b>
+          <input id="maxSlots" type="range" min="2" max="40">
+        </label>
+        <p class="muted">Bot vào/ra từng con một. Khi người thật vào mà hết chỗ, người thật sẽ <b>thế chỗ</b> một bot. Người thật rời đi thì bot tự lấp lại.</p>
+        <label class="check"><input id="botChat" type="checkbox"> Bot thỉnh thoảng nói chuyện</label>
+        <label class="check"><input id="showBotsOnBoard" type="checkbox"> Bot hiện trên bảng xếp hạng</label>
+        <div class="row">
+          <button id="btnClearBots" class="btn danger">Rút hết bot</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🐋 Cá khủng (kéo co)</h2>
+        <label class="check"><input id="tugEnabled" type="checkbox"> Bật: dính cá Sử thi/Huyền thoại thì mọi người gõ "kéo"/"hụt"</label>
+        <label class="check"><input id="tugBots" type="checkbox"> Bot cũng được tự dính cá khủng</label>
+        <p class="muted" id="tugStatus" style="margin:0 0 10px"></p>
+        <div class="grid2">
+          <label>Nghỉ giữa 2 lần (giây) <input id="tug_cooldown" type="number" min="0" max="3600"></label>
+          <label>Thưởng người phụ (% điểm cá) <input id="tug_helperBonus" type="number" min="0" max="100"></label>
+          <label>Mỗi lần gõ "kéo" +% <input id="tug_pullStep" type="number" min="1" max="50" step="0.5"></label>
+          <label>Mỗi lần gõ "hụt" −% <input id="tug_missStep" type="number" min="0" max="50" step="0.5"></label>
+          <label>Sử thi: thời gian (giây) <input id="tug_epicSec" type="number" min="5" max="60"></label>
+          <label>Huyền thoại: thời gian (giây) <input id="tug_legendSec" type="number" min="5" max="60"></label>
+          <label>Sử thi: cá giằng −%/giây <input id="tug_epicPull" type="number" min="0" max="20" step="0.5"></label>
+          <label>Huyền thoại: cá giằng −%/giây <input id="tug_legendPull" type="number" min="0" max="20" step="0.5"></label>
+          <label>🎥 Zoom camera vào người kéo (lần, 1 = tắt) <input id="tug_zoom" type="number" min="1" max="2.5" step="0.1"></label>
+        </div>
+        <p class="muted" style="margin:-4px 0 8px">Lực kéo đầy 100% hoặc hết giờ còn ≥50% thì kéo được cá. Về 0% hoặc hết giờ dưới 50% thì đứt dây. Trong lúc nghỉ, cá Sử thi/Huyền thoại được câu như cá hiếm bình thường.</p>
+        <div class="row">
+          <button id="btnTugSave" class="btn primary">Lưu cài đặt cá khủng</button>
+          <button id="btnTugDefault" class="btn">Mặc định</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>✨ Hiệu ứng cho đỡ nhàm</h2>
+        <label class="check"><input id="fx_storm" type="checkbox"> ⛈ Kéo cá khủng: mây đen, mưa to, sấm chớp, rung màn hình (thắng thì có cầu vồng + pháo hoa)</label>
+        <label class="check"><input id="fx_dayNight" type="checkbox"> 🌗 Ngày → hoàng hôn → đêm (đèn lồng, đom đóm) → bình minh</label>
+        <label>Một vòng ngày đêm dài (phút) <input id="fx_cycleMin" type="number" min="2" max="120" style="width:90px"></label>
+        <label class="check"><input id="fx_fireworks" type="checkbox"> 🎆 Pháo hoa khi câu cá Sử thi / Huyền thoại, lên cần, kéo cá khủng thành công</label>
+        <label class="check"><input id="fx_jumps" type="checkbox"> 🐟 Cá thỉnh thoảng nhảy vọt khỏi mặt nước</label>
+        <label class="check"><input id="fx_aura" type="checkbox"> 🔥 Linh quang theo phẩm cần + phao sáng theo mồi (Linh phẩm vòng xanh → Huyền phẩm sấm sét → Địa phẩm băng quang → Thiên phẩm hỏa diễm → Thần phẩm cầu vồng + Cửu Long châu)</label>
+      </div>
+
+      <div class="card">
+        <h2>🎥 Camera tự zoom</h2>
+        <label class="check"><input id="cam_join" type="checkbox"> Người thật bình luận vào chơi → zoom vào nhân vật đó, hiện avatar to "Chào mừng"</label>
+        <div class="grid2">
+          <label>Độ zoom khi vào (lần) <input id="cam_joinZoom" type="number" min="1" max="2.5" step="0.1"></label>
+          <label>Zoom bao lâu (giây) <input id="cam_joinSec" type="number" min="1" max="15"></label>
+        </div>
+        <label class="check"><input id="cam_tour" type="checkbox"> Tự đi tuần: thỉnh thoảng zoom vào một người chơi</label>
+        <div class="grid2">
+          <label>Mỗi bao nhiêu giây <input id="cam_tourEvery" type="number" min="5" max="600"></label>
+          <label>Zoom bao lâu (giây) <input id="cam_tourSec" type="number" min="2" max="30"></label>
+          <label>Độ zoom đi tuần (lần) <input id="cam_tourZoom" type="number" min="1" max="2.5" step="0.1"></label>
+          <label>Ưu tiên người thật (%) <input id="cam_realPct" type="number" min="0" max="100"></label>
+        </div>
+        <p class="hint">Thứ tự ưu tiên: cá khủng → người mới vào → đi tuần. Đi tuần chọn người thật trước (người đang kéo cá được chọn trước), lâu lâu mới tới bot.</p>
+        <div class="row wrap">
+          <button id="btnCamSave" class="btn primary">Lưu camera</button>
+          <button id="btnCamDefault" class="btn">Mặc định</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🏆 Tặng quà là THẮNG</h2>
+        <label class="check"><input id="win_enabled" type="checkbox"> Quà đạt mốc → lần câu tới <b>chắc chắn</b> ra cá hiếm, không đứt dây, nhân điểm, hiện màn THẮNG LỚN (avatar to, xu rơi, pháo hoa, kèn)</label>
+        <p class="hint">Tính theo tổng xu của 1 lần tặng (combo cộng dồn: Hoa hồng x10 = 10 xu).</p>
+        <div class="grid2">
+          <label>🔵 Cá Hiếm từ (xu) <input id="win_rare" type="number" min="1"></label>
+          <label>Nhân điểm <input id="win_rareMult" type="number" min="1" max="20"></label>
+          <label>🟣 Sử thi từ (xu) <input id="win_epic" type="number" min="1"></label>
+          <label>Nhân điểm <input id="win_epicMult" type="number" min="1" max="20"></label>
+          <label>🟡 Huyền thoại từ (xu) <input id="win_legend" type="number" min="1"></label>
+          <label>Nhân điểm <input id="win_legendMult" type="number" min="1" max="50"></label>
+        </div>
+        <label class="check"><input id="win_jackpot" type="checkbox"> 💰 Hũ vàng: mọi quà góp xu vào hũ, người làm đầy hũ được <b>NỔ HŨ</b> (cá huyền thoại + thưởng), cả ao được <b>Giờ vàng x2 điểm</b> + Mưa cá</label>
+        <div class="grid2">
+          <label>Hũ đầy khi đủ (xu) <input id="win_jackpotGoal" type="number" min="10"></label>
+          <label>Giờ vàng dài (giây) <input id="win_goldSec" type="number" min="10" max="600"></label>
+          <label>Thưởng nổ hũ (điểm) <input id="win_jackpotBonus" type="number" min="0"></label>
+        </div>
+        <p class="hint">Người tặng nhiều xu nhất đội 👑 "VUA AO CÁ" trên đầu nhân vật; bảng TOP xen kẽ trang 👑 TOP ĐẠI GIA.</p>
+        <div class="row wrap">
+          <button id="btnWinSave" class="btn primary">Lưu</button>
+          <button id="btnWinDefault" class="btn">Mặc định</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎁 Quà TikTok → Mồi &amp; Cần</h2>
+        <p class="hint">Tính theo <b>giá xu</b> của quà. Quà bằng hoặc đắt hơn mốc thì được phần thưởng của mốc đó (quà khác tên mà cùng giá cũng được). Tên quà và biểu tượng chỉ để ghi lên màn hình. Cần câu: tích đủ xu từ nhiều quà cũng lên cần.</p>
+        <div id="giftTiers"></div>
+        <div class="row wrap">
+          <button id="btnGiftSave" class="btn primary">Lưu mốc quà</button>
+          <button id="btnGiftReset" class="btn">Mặc định</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📖 Hướng dẫn cách chơi</h2>
+        <label class="check"><input id="guideEnabled" type="checkbox"> Đọc hướng dẫn khi có người vào phòng live</label>
+        <div class="grid2">
+          <label>Cách nhau ít nhất (giây) <input id="guideCooldown" type="number" min="5" max="3600"></label>
+          <label>Vắng người thì nhắc mỗi (phút, 0 = tắt) <input id="guideEvery" type="number" min="0" max="120"></label>
+        </div>
+        <label>Các câu hướng dẫn (mỗi dòng 1 câu, đọc lần lượt). <b>{name}</b> = tên người vào, <b>{kw}</b> = lệnh vào câu
+          <textarea id="guideLines" rows="6"></textarea>
+        </label>
+        <div class="row wrap">
+          <button id="btnGuideSave" class="btn primary">Lưu</button>
+          <button id="btnGuideTest" class="btn">▶ Đọc thử</button>
+          <button id="btnGuideReset" class="btn">Câu mặc định</button>
+        </div>
+        <p class="muted">Nhiều người vào cùng lúc sẽ được gộp tên: "Chào Lan, Minh và 3 bạn nữa…". Bật/tắt giọng đọc cho mục này ở ô "📖 Hướng dẫn cách chơi" trong phần Giọng đọc.</p>
+      </div>
+
+      <div class="card">
+        <h2>🎵 Nhạc nền</h2>
+        <label class="check"><input id="musicEnabled" type="checkbox"> Bật nhạc nền (phát ra từ cửa sổ màn hình game)</label>
+        <label class="check"><input id="musicAmbience" type="checkbox"> Tiếng nước chảy, chim hót, mưa</label>
+        <label>Âm lượng nhạc: <b id="musicVolVal"></b><input id="musicVolume" type="range" min="0" max="1" step="0.05"></label>
+        <p class="muted" style="margin:0">Nhạc đàn tranh do code tự soạn, không dính bản quyền. Lúc kéo co cá khủng có trống dồn, lúc giọng đọc nói thì nhạc tự nhỏ lại. Muốn dùng bài riêng (không bản quyền): đặt tên <b>bgm.mp3</b> rồi bỏ vào thư mục <b>public/assets</b>.</p>
+      </div>
+
+      <div class="card">
+        <h2>🔊 Giọng đọc</h2>
+        <label class="check"><input id="ttsEnabled" type="checkbox"> Bật giọng đọc (phát ra từ cửa sổ màn hình game)</label>
+        <p style="margin:0 0 10px"><a class="btn" href="/giong.html" target="_blank">🎧 Nghe so sánh các giọng ↗</a></p>
+        <label>Giọng đọc
+          <select id="ttsEngine">
+            <option value="google">👩 Nữ – chị Google (ổn định, khuyên dùng)</option>
+            <option value="win-an">👨 Nam – An (giọng Windows, miễn phí, không cần mạng)</option>
+            <option value="eleven">🎙️ Nam – Adam (ElevenLabs, cần API key, tốn credit)</option>
+            <option value="edge-hoaimy">👩 Nữ – HoaiMy (Microsoft, hay bị chặn → tự đổi sang chị Google)</option>
+            <option value="edge-namminh">👨 Nam – NamMinh (Microsoft online, chậm, hay bị chặn)</option>
+            <option value="browser">🖥 Giọng có sẵn của trình duyệt</option>
+          </select>
+        </label>
+        <p class="muted" style="margin:-4px 0 10px">Giọng HoaiMy, chị Google và NamMinh do server tạo, cần có mạng Internet. Nếu một giọng bị lỗi, game tự chuyển sang giọng khác.</p>
+        <p class="muted" id="ttsPlayedInfo" style="margin:-4px 0 10px"></p>
+        <div id="elevenBox" hidden>
+          <label>API key ElevenLabs
+            <input id="elevenKey" type="password" autocomplete="off" placeholder="Dán API key (elevenlabs.io → Developers → API Keys)">
+          </label>
+          <label>Mã giọng (để mặc định = Adam)
+            <input id="elevenVoice" placeholder="pNInz6obpgDQGcFmaJgB">
+          </label>
+          <div class="row">
+            <button id="btnElevenSave" class="btn primary">Lưu & đọc thử</button>
+            <button id="btnElevenClear" class="btn">Xóa key</button>
+          </div>
+          <p class="muted" id="elevenInfo" style="margin:8px 0 10px"></p>
+          <p class="muted" style="margin:0 0 10px">Mỗi câu đọc trừ credit ElevenLabs (khoảng 0,5 credit/ký tự với mô hình Flash). Câu nào lỗi (sai key, hết credit…) sẽ tự đọc bằng chị Google.</p>
+        </div>
+        <div id="browserVoiceBox">
+          <label>Giọng trình duyệt
+            <select id="ttsVoice"></select>
+          </label>
+          <p class="muted" id="ttsVoiceInfo" style="margin:-4px 0 10px"></p>
+        </div>
+        <div class="grid2">
+          <label>Tốc độ: <b id="ttsRateVal"></b><input id="ttsRate" type="range" min="0.6" max="1.6" step="0.05"></label>
+          <label>Âm lượng: <b id="ttsVolVal"></b><input id="ttsVolume" type="range" min="0" max="1" step="0.05"></label>
+          <label>Độ cao giọng: <b id="ttsPitchVal"></b><input id="ttsPitch" type="range" min="0.5" max="1.8" step="0.05"></label>
+        </div>
+        <label class="check"><input id="ttsKeepPitch" type="checkbox"> Giữ nguyên độ cao khi tăng tốc (bỏ tích: giọng chị Google cao, trong hơn)</label>
+        <div class="checks" style="margin-bottom:6px">
+          <label class="check"><input type="checkbox" data-tts="rod"> 🎣 Chúc mừng lên cần</label>
+          <label class="check"><input type="checkbox" data-tts="snap"> 💔 Báo đứt dây</label>
+          <label class="check"><input type="checkbox" data-tts="tug"> 🐋 Báo cá khủng / kéo thành công</label>
+          <label class="check"><input type="checkbox" data-tts="guide"> 📖 Hướng dẫn cách chơi</label>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-tts="gift"> 🎁 Cảm ơn quà</label>
+          <label class="check"><input type="checkbox" data-tts="follow"> ➕ Cảm ơn follow</label>
+          <label class="check"><input type="checkbox" data-tts="share"> 🔁 Cảm ơn share</label>
+          <label class="check"><input type="checkbox" data-tts="join"> 👋 Chào người mới vào ao</label>
+          <label class="check"><input type="checkbox" data-tts="rare"> 🐉 Câu được cá sử thi/huyền thoại</label>
+          <label class="check"><input type="checkbox" data-tts="rain"> 🌧 Mưa cá</label>
+          <label class="check"><input type="checkbox" data-tts="chat"> 💬 Đọc bình luận (dễ loạn khi đông)</label>
+        </div>
+        <div class="row">
+          <input id="ttsTestText" placeholder="Câu đọc thử (để trống = câu mẫu)">
+          <button id="btnTtsTest" class="btn primary">▶ Đọc thử</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>⚙️ Cài đặt game</h2>
+        <label>Tên game trên màn hình <input id="title"></label>
+        <label>Từ khóa để vào câu (trống = bình luận gì cũng vào) <input id="joinKeyword" placeholder="vd: câu"></label>
+        <div class="grid2">
+          <label>Số tim để Mưa cá <input id="likeGoal" type="number" min="10"></label>
+          <label>Mưa cá kéo dài (giây) <input id="rainSeconds" type="number" min="5"></label>
+          <label>Rời ao sau (phút im lặng) <input id="idleMinutes" type="number" min="1"></label>
+          <label>❤ Mỗi tim = giây câu liên tục <input id="likeSeconds" type="number" min="0" max="10" step="0.1"></label>
+          <label>❤ Dồn tối đa (giây) <input id="likeMaxSeconds" type="number" min="0" max="600"></label>
+        </div>
+        <div class="row">
+          <button id="btnSave" class="btn primary">Lưu cài đặt</button>
+          <button id="btnRain" class="btn">🌧 Bật Mưa cá ngay</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🧪 Giả lập người xem (test khi chưa live)</h2>
+        <div class="row">
+          <input id="simName" placeholder="Tên người xem giả">
+          <button id="btnRandName" class="btn" title="Tên ngẫu nhiên">🎲</button>
+        </div>
+        <div class="row wrap">
+          <button class="btn" data-sim="chat">💬 Bình luận</button>
+          <button class="btn" data-sim="gift" data-d="1" data-g="Hoa hồng">🌹 Hoa hồng (1 xu)</button>
+          <button class="btn" data-sim="gift" data-d="99" data-g="Mũ và ria mép">🤠 Mũ và ria mép (99 xu)</button>
+          <button class="btn" data-sim="gift" data-d="1000" data-g="Thiên hà" data-c="1">🌌 Thiên hà (1000 xu)</button>
+          <button class="btn" data-sim="gift" data-d="1" data-g="Hoa hồng" data-c="10">🌹 Hoa hồng x10</button>
+          <button class="btn" data-sim="like">❤ Like x50</button>
+          <button class="btn" data-sim="follow">➕ Follow</button>
+          <button class="btn" data-sim="share">🔁 Share</button>
+          <button class="btn" data-sim="member">👋 Vào live</button>
+          <button class="btn" data-sim="chat" data-text="kéo">💪 Gõ "kéo"</button>
+          <button class="btn" data-sim="chat" data-text="hụt">😈 Gõ "hụt"</button>
+        </div>
+        <div class="row">
+          <input id="simCmd" placeholder="Gõ lệnh thử: kho mồi, dùng tôm, xem cần, đổi chỗ 3…">
+          <button id="btnSimCmd" class="btn">⌨️ Gửi</button>
+        </div>
+        <div class="row">
+          <button id="btnSimWave" class="btn primary">👥 5 người thật vào cùng lúc</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Cột giữa -->
+    <section class="col wide">
+      <div class="card">
+        <div class="cardhead">
+          <h2>👥 Người chơi trên màn hình</h2>
+          <div class="filters">
+            <button class="chip active" data-f="all">Tất cả</button>
+            <button class="chip" data-f="real">Người thật</button>
+            <button class="chip" data-f="bot">Bot</button>
+          </div>
+        </div>
+        <div class="tablewrap">
+          <table>
+            <thead><tr><th>Ô</th><th>Người chơi</th><th>Loại</th><th>Điểm</th><th>Cá</th><th>Cần</th><th>Mồi</th><th>Cá to nhất</th><th>Trạng thái</th><th>Hoạt động</th><th>Thao tác</th></tr></thead>
+            <tbody id="players"></tbody>
+          </table>
+        </div>
+        <p class="muted" id="queueInfo"></p>
+      </div>
+
+      <div class="card">
+        <div class="cardhead">
+          <h2>🏆 Bảng xếp hạng</h2>
+          <button id="btnResetBoard" class="btn danger small">Reset bảng</button>
+        </div>
+        <div class="tablewrap short">
+          <table>
+            <thead><tr><th>#</th><th>Tên</th><th>Loại</th><th>Điểm</th><th>Số cá</th><th>Cá to nhất</th></tr></thead>
+            <tbody id="board"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" id="bannedCard" hidden>
+        <h2>🚫 Đã cấm</h2>
+        <div id="banned" class="row wrap"></div>
+      </div>
+    </section>
+
+    <!-- Cột phải -->
+    <section class="col">
+      <div class="card">
+        <h2>Xem trước màn hình</h2>
+        <div class="preview"><iframe src="/" title="Xem trước"></iframe></div>
+      </div>
+      <div class="card">
+        <h2>📍 Bản đồ, chỗ đứng & nhân vật</h2>
+        <label>Bản đồ <select id="mapSel"></select></label>
+        <p class="muted" style="margin:4px 0 8px">Thả ảnh <b>map-2.webp</b>, <b>map-rong.png</b>… (tên bắt đầu bằng <b>map</b>) vào <code>public/assets</code> là tự hiện ở đây. Mỗi bản đồ nhớ chỗ đứng riêng.</p>
+        <label class="check"><input id="mapWide" type="checkbox"> 🗺 <b>Bản đồ rộng gấp đôi</b>: ghép thêm nửa ao lật gương bên phải, camera tự lia qua lại (nửa nào có người thật thì xem lâu hơn). Nhân vật giữ nguyên cỡ.</label>
+        <label>Mỗi nửa ao xem khoảng (giây) <input id="panSec" type="number" min="5" max="120" style="width:80px"></label>
+        <label>Cỡ nhân vật: <b id="charScaleVal">100</b>% <input id="charScale" type="range" min="50" max="150" step="5"></label>
+        <p class="muted" style="margin:0 0 8px">Kéo chấm đỏ để dời chỗ đứng. Bấm đúp vào chấm để xóa. Bấm đúp vào chỗ trống để thêm. Bấm <b>Lưu</b> để áp dụng.</p>
+        <canvas id="spotCv" width="270" height="480"></canvas>
+        <div class="row wrap">
+          <button id="btnSpotSave" class="btn primary">Lưu điểm đứng</button>
+          <button id="btnSpotUndo" class="btn">Hoàn tác</button>
+          <button id="btnSpotReset" class="btn">Mặc định</button>
+        </div>
+        <div class="row wrap">
+          <label style="margin:0">Rải thêm cho đủ <input id="spotAutoN" type="number" min="2" max="40" value="30" style="width:64px"> chỗ</label>
+          <button id="btnSpotAuto" class="btn">✨ Tự rải điểm ven nước</button>
+        </div>
+        <p class="muted" id="spotInfo"></p>
+        <h3 style="margin:14px 0 6px">🧍 Nhân vật (<span id="charCount">0</span>)</h3>
+        <label class="check"><input id="skinCmd" type="checkbox"> Cho người xem gõ <b>"nhân vật 3"</b> để chọn nhân vật (gõ "nhân vật" không số = đổi sang nhân vật kế tiếp)</label>
+        <div id="charList" class="charlist"></div>
+        <p class="muted">Thêm nhân vật: lưu ảnh tên <b>char-9.webp</b>, <b>char-10.png</b>… vào <code>public/assets</code> (nền xanh lá #00FF00, quay mặt sang phải, cầm cần). Khoảng 15 giây sau game tự nhận, không cần tắt server.</p>
+      </div>
+      <div class="card">
+        <h2>Nhật ký</h2>
+        <ul id="log"></ul>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>
