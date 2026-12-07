@@ -4,8 +4,6 @@ node_modules/
 data/
 # file nén plugin (tạo lại từ thư mục aoca-live-studio)
 *.zip
-# ảnh gốc tải về từ MuseAI (đã có bản dùng trong public/assets)
-media-generation-*.webp
 # cấu hình máy riêng của Claude Code
 .claude/
 *.log
